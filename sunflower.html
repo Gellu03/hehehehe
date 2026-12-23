@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunflower Life Cycle</title>
+  <style>
+    :root {
+      --bg: #05030a;
+      --panel: #141008;
+      --text: #f7ecd7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      background: radial-gradient(ellipse at top, #1f1a10 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      padding: 20px;
+    }
+    .frame {
+      padding: 10px;
+      background: linear-gradient(180deg, #2a2412, #120f08);
+      border-radius: 14px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    canvas {
+      display: block;
+      width: min(92vw, 720px);
+      height: auto;
+      border-radius: 6px;
+      background: #000;
+      image-rendering: pixelated;
+    }
+    .hint {
+      margin: 0;
+      font-size: 14px;
+      color: #e6d7a8;
+      opacity: 0.9;
+      letter-spacing: 0.2px;
+    }
+    .hint kbd {
+      font: inherit;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .music-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(40, 22, 52, 0.85);
+      color: #ffe6f3;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      z-index: 10;
+      padding: 0;
+    }
+    .music-btn:hover { background: rgba(62, 34, 80, 0.95); transform: translateY(-1px); }
+    .music-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(255,159,208,0.25), 0 8px 20px rgba(0,0,0,0.35); }
+  </style>
+</head>
+<body>
+  <button class="music-btn" id="music-btn" type="button" aria-pressed="false" aria-label="Play background music" title="Play music">&#9835;</button>
+  <audio id="bg-music" src="Ngiti - The Juans (Official Lyric Video).mp3" loop preload="auto" autoplay></audio>
+  <div class="frame">
+    <canvas id="c" width="720" height="720"></canvas>
+  </div>
+  <p class="hint">Sunflower Life Cycle &middot; Press <kbd>C</kbd> to restart</p>
+
+  <script>
+    // ==================================
+    // SETTINGS
+    // ==================================
+    const WIDTH = 720;
+    const HEIGHT = 720;
+    const DOT_SIZE = 2;
+    const SPACING = 5;
+    const BRIGHTNESS = 1.15;
+    const STAR_COUNT = 220;
+    const FPS = 30;
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+
+    // Offscreen canvases
+    const flowerCanvas = document.createElement('canvas');
+    flowerCanvas.width = WIDTH;
+    flowerCanvas.height = HEIGHT;
+    const fctx = flowerCanvas.getContext('2d');
+
+    const dotCanvas = document.createElement('canvas');
+    dotCanvas.width = WIDTH;
+    dotCanvas.height = HEIGHT;
+    const dctx = dotCanvas.getContext('2d');
+
+    const nebulaCanvas = document.createElement('canvas');
+    nebulaCanvas.width = WIDTH;
+    nebulaCanvas.height = HEIGHT;
+    const nctx = nebulaCanvas.getContext('2d');
+
+    // ==================================
+    // BACKGROUND MUSIC - "Ngiti" by The Juans
+    // Place ngiti.mp3 in the same folder as this file.
+    // ==================================
+    const musicBtn = document.getElementById('music-btn');
+    const bgMusic = document.getElementById('bg-music');
+    let musicOn = false;
+    let musicStarted = false;
+    bgMusic.volume = 0.6;
+
+    function startMusic() {
+      const p = bgMusic.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          musicOn = true;
+          musicStarted = true;
+          musicBtn.setAttribute('aria-pressed', 'true');
+          musicBtn.setAttribute('aria-label', 'Pause background music');
+          musicBtn.title = 'Pause music';
+          musicBtn.innerHTML = '&#10074;&#10074;';
+        }).catch(() => {
+          // Autoplay blocked or file missing; user can press the button.
+        });
+      }
+    }
+    function stopMusic() {
+      bgMusic.pause();
+      musicOn = false;
+      musicBtn.setAttribute('aria-pressed', 'false');
+      musicBtn.setAttribute('aria-label', 'Play background music');
+      musicBtn.title = 'Play music';
+      musicBtn.innerHTML = '&#9835;';
+    }
+    function toggleMusic() { if (musicOn) stopMusic(); else startMusic(); }
+    musicBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMusic(); });
+    function autoStartOnce() {
+      if (!musicStarted) startMusic();
+      document.removeEventListener('click', autoStartOnce);
+      document.removeEventListener('keydown', autoStartOnce);
+      document.removeEventListener('touchstart', autoStartOnce);
+    }
+    document.addEventListener('click', autoStartOnce);
+    document.addEventListener('keydown', autoStartOnce);
+    document.addEventListener('touchstart', autoStartOnce);
+
+    // Try to autoplay on load (may be blocked by browser policy)
+    window.addEventListener('load', () => {
+      if (!musicStarted) startMusic();
+    });
+
+    // ==================================
+    // HELPERS
+    // ==================================
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, v)); }
+    function easeOutCubic(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+
+    // OpenCV uses BGR. Convert to CSS rgb().
+    function bgr(b, g, r, a = 1) {
+      return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+    }
+
+    // ==================================
+    // GALAXY BACKGROUND
+    // ==================================
+    function createStars() {
+      const stars = [];
+      for (let i = 0; i < STAR_COUNT; i++) {
+        stars.push({
+          x: Math.floor(Math.random() * WIDTH),
+          y: Math.floor(Math.random() * HEIGHT),
+          radius: [1, 1, 1, 2, 2, 3][Math.floor(Math.random() * 6)],
+          brightness: 120 + Math.floor(Math.random() * 136),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      return stars;
+    }
+    const STARS = createStars();
+
+    function drawNebula() {
+      nctx.clearRect(0, 0, WIDTH, HEIGHT);
+      // BGR (35,10,45) and (20,15,55)
+      nctx.fillStyle = bgr(35, 10, 45);
+      nctx.beginPath();
+      nctx.arc(WIDTH / 2, HEIGHT / 2 - 40, 260, 0, Math.PI * 2);
+      nctx.fill();
+
+      nctx.fillStyle = bgr(20, 15, 55);
+      nctx.beginPath();
+      nctx.arc(WIDTH / 2 + 60, HEIGHT / 2 - 80, 180, 0, Math.PI * 2);
+      nctx.fill();
+    }
+    drawNebula();
+
+    function drawGalaxyBackground(frameNumber) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(nebulaCanvas, 0, 0);
+      ctx.restore();
+
+      for (const s of STARS) {
+        const twinkle = 0.55 + 0.45 * Math.sin(frameNumber * 0.08 + s.phase);
+        const value = Math.floor(s.brightness * twinkle);
+        ctx.fillStyle = `rgb(${value},${value},${value})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // ==================================
+    // DOT / PIXEL EFFECT
+    // ==================================
+    function toDotArt(sourceCtx, targetCtx) {
+      targetCtx.clearRect(0, 0, WIDTH, HEIGHT);
+      const img = sourceCtx.getImageData(0, 0, WIDTH, HEIGHT).data;
+
+      for (let y = Math.floor(SPACING / 2); y < HEIGHT; y += SPACING) {
+        for (let x = Math.floor(SPACING / 2); x < WIDTH; x += SPACING) {
+          const i = (y * WIDTH + x) * 4;
+          let r = img[i] * BRIGHTNESS;
+          let g = img[i + 1] * BRIGHTNESS;
+          let b = img[i + 2] * BRIGHTNESS;
+          r = Math.min(255, Math.max(0, r));
+          g = Math.min(255, Math.max(0, g));
+          b = Math.min(255, Math.max(0, b));
+          if (r + g + b < 18) continue;
+          targetCtx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+          targetCtx.beginPath();
+          targetCtx.arc(x, y, DOT_SIZE, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+    }
+
+    // ==================================
+    // DRAWING PRIMITIVES (BGR-aware)
+    // ==================================
+    function fillEllipse(ctx2, cx, cy, rx, ry, rotationDeg, startDeg, endDeg, b, g, r) {
+      ctx2.save();
+      ctx2.fillStyle = bgr(b, g, r);
+      ctx2.beginPath();
+      ctx2.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), rotationDeg * Math.PI / 180, startDeg * Math.PI / 180, endDeg * Math.PI / 180);
+      ctx2.fill();
+      ctx2.restore();
+    }
+    function strokeEllipse(ctx2, cx, cy, rx, ry, rotationDeg, startDeg, endDeg, b, g, r, lineW) {
+      ctx2.save();
+      ctx2.strokeStyle = bgr(b, g, r);
+      ctx2.lineWidth = lineW;
+      ctx2.beginPath();
+      ctx2.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), rotationDeg * Math.PI / 180, startDeg * Math.PI / 180, endDeg * Math.PI / 180);
+      ctx2.stroke();
+      ctx2.restore();
+    }
+    function drawLine(ctx2, x1, y1, x2, y2, b, g, r, w) {
+      ctx2.save();
+      ctx2.strokeStyle = bgr(b, g, r);
+      ctx2.lineWidth = w;
+      ctx2.lineCap = 'round';
+      ctx2.beginPath();
+      ctx2.moveTo(x1, y1);
+      ctx2.lineTo(x2, y2);
+      ctx2.stroke();
+      ctx2.restore();
+    }
+    function drawPolyline(ctx2, pts, b, g, r, w) {
+      if (pts.length < 2) return;
+      ctx2.save();
+      ctx2.strokeStyle = bgr(b, g, r);
+      ctx2.lineWidth = w;
+      ctx2.lineCap = 'round';
+      ctx2.lineJoin = 'round';
+      ctx2.beginPath();
+      ctx2.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx2.lineTo(pts[i][0], pts[i][1]);
+      ctx2.stroke();
+      ctx2.restore();
+    }
+    function fillCircle(ctx2, cx, cy, radius, b, g, r) {
+      ctx2.save();
+      ctx2.fillStyle = bgr(b, g, r);
+      ctx2.beginPath();
+      ctx2.arc(cx, cy, Math.max(0.1, radius), 0, Math.PI * 2);
+      ctx2.fill();
+      ctx2.restore();
+    }
+
+    // ==================================
+    // FLOWER DRAWING
+    // ==================================
+    function drawSeed(c2, cx, groundY, progress) {
+      const p = clamp(progress);
+      const size = Math.floor(lerp(4, 7, p));
+      const sy = groundY;
+      fillEllipse(c2, cx, sy, size + 2, size, 0, 0, 360, 35, 70, 120);
+      fillEllipse(c2, cx, sy, size, Math.max(1, size - 1), 0, 0, 360, 55, 110, 170);
+      fillEllipse(c2, cx - 1, sy - 1, Math.max(1, size - 2), Math.max(1, size - 3), 0, 0, 360, 75, 140, 200);
+    }
+
+    function drawGermination(c2, cx, groundY, progress) {
+      const p = clamp(progress);
+      const sy = groundY;
+      fillEllipse(c2, cx, sy, 7, 6, 0, 0, 360, 45, 90, 145);
+      fillEllipse(c2, cx - 1, sy - 1, 4, 3, 0, 0, 360, 70, 130, 190);
+      const rootLen = Math.floor(lerp(0, 28, p));
+      if (rootLen > 1) {
+        const pts = [];
+        for (let i = 0; i < 12; i++) {
+          const t = i / 11.0;
+          const rx = Math.floor(cx + Math.sin(t * 2.2) * 2);
+          const ry = Math.floor(sy + 5 + t * rootLen);
+          pts.push([rx, ry]);
+        }
+        drawPolyline(c2, pts, 90, 170, 210, 2);
+      }
+      const shootLen = Math.floor(lerp(0, 14, easeOutCubic(p)));
+      if (shootLen > 1) {
+        drawLine(c2, cx, sy - 4, cx, sy - 4 - shootLen, 60, 170, 85, 2);
+        fillCircle(c2, cx, sy - 4 - shootLen, 2, 80, 200, 110);
+      }
+    }
+
+    function drawSprout(c2, cx, groundY, progress, sway) {
+      const p = clamp(progress);
+      const stemH = Math.floor(lerp(10, 90, easeOutCubic(p)));
+      const tipX = Math.floor(cx + sway * 4);
+      const tipY = groundY - stemH;
+      drawLine(c2, cx, groundY, tipX, tipY, 40, 130, 55, 4);
+      drawLine(c2, cx, groundY, tipX, tipY, 70, 185, 90, 2);
+      if (p > 0.35) {
+        const lp = clamp((p - 0.35) / 0.65);
+        const leafLen = Math.floor(18 * lp);
+        const leafW = Math.floor(6 * lp);
+        for (const sign of [-1, 1]) {
+          const lx = tipX + sign * leafLen;
+          const ly = tipY - 2;
+          fillEllipse(c2, Math.floor((tipX + lx) / 2), ly, Math.floor(leafLen / 2), leafW, sign * -20, 0, 360, 45, 140, 60);
+        }
+      }
+      return { tipX, tipY };
+    }
+
+    function drawSeedling(c2, cx, groundY, progress, sway) {
+      const p = clamp(progress);
+      const stemH = Math.floor(lerp(90, 220, easeOutCubic(p)));
+      const tipX = Math.floor(cx + sway * 8);
+      const tipY = groundY - stemH;
+
+      const pts = [];
+      for (let i = 0; i < 24; i++) {
+        const t = i / 23.0;
+        const x = Math.floor(lerp(cx, tipX, t) + Math.sin(t * Math.PI) * 6 + sway * t * t * 10);
+        const y = Math.floor(lerp(groundY, tipY, t));
+        pts.push([x, y]);
+      }
+      drawPolyline(c2, pts, 35, 120, 50, 5);
+      drawPolyline(c2, pts, 65, 175, 80, 2);
+
+      const leafP = clamp((p - 0.1) / 0.9);
+      if (leafP > 0) {
+        const ly = Math.floor(lerp(groundY, tipY, 0.45));
+        const lx = Math.floor(lerp(cx, tipX, 0.45) + Math.sin(0.45 * Math.PI) * 6);
+        const lLen = Math.floor(55 * leafP);
+        const lW = Math.floor(16 * leafP);
+        for (const [sign, ang] of [[-1, -35], [1, 35]]) {
+          const ecx = lx + sign * (Math.floor(lLen / 2) - 3);
+          fillEllipse(c2, ecx, ly, Math.floor(lLen / 2), Math.floor(lW / 2), ang + sway * 5, 0, 360, 35, 125, 50);
+          strokeEllipse(c2, ecx, ly, Math.floor(lLen / 2), Math.floor(lW / 2), ang + sway * 5, 0, 360, 70, 185, 90, 1);
+        }
+      }
+      if (leafP > 0.45) {
+        const lp2 = clamp((leafP - 0.45) / 0.55);
+        const ly2 = Math.floor(lerp(groundY, tipY, 0.68));
+        const lx2 = Math.floor(lerp(cx, tipX, 0.68) + Math.sin(0.68 * Math.PI) * 5);
+        const lLen2 = Math.floor(42 * lp2);
+        const lW2 = Math.floor(13 * lp2);
+        for (const [sign, ang] of [[-1, -30], [1, 30]]) {
+          const ecx = lx2 + sign * (Math.floor(lLen2 / 2) - 2);
+          fillEllipse(c2, ecx, ly2, Math.floor(lLen2 / 2), Math.floor(lW2 / 2), ang + sway * 5, 0, 360, 35, 125, 50);
+          strokeEllipse(c2, ecx, ly2, Math.floor(lLen2 / 2), Math.floor(lW2 / 2), ang + sway * 5, 0, 360, 70, 185, 90, 1);
+        }
+      }
+      return { tipX, tipY };
+    }
+
+    function drawSunflower(c2, cx, cy, bloom, sway, scale = 1.0) {
+      bloom = clamp(bloom);
+      const openT = easeOutCubic(bloom);
+
+      const petalCount = 18;
+      const petalLen = lerp(16, 76, openT) * scale;
+      const petalW = Math.max(2, Math.floor(lerp(4, 13, openT) * scale));
+      const centerR = Math.max(2, Math.floor(lerp(7, 32, openT) * scale));
+      const rotation = sway * 3.0;
+
+      // Golden petals radiating around a brown seed head
+      for (let i = 0; i < petalCount; i++) {
+        const angleDeg = i * (360.0 / petalCount) + rotation;
+        const a = angleDeg * Math.PI / 180;
+        const length = petalLen * (0.92 + 0.08 * Math.sin(i * 1.7));
+        const dist = centerR + length * 0.42;
+        const px = Math.floor(cx + Math.cos(a) * dist);
+        const py = Math.floor(cy + Math.sin(a) * dist);
+
+        const color = (i % 2 === 0) ? [20, 200, 255] : [35, 220, 255]; // BGR
+        const highlight = [60, 235, 255];
+
+        const petalAxesX = Math.max(2, Math.floor(length / 2));
+        const petalAxesY = petalW;
+        fillEllipse(c2, px, py, petalAxesX, petalAxesY, angleDeg, 0, 360, color[0], color[1], color[2]);
+
+        const hx = Math.floor(px + Math.cos(a) * length * 0.12);
+        const hy = Math.floor(py + Math.sin(a) * length * 0.12);
+        fillEllipse(c2, hx, hy, Math.max(1, Math.floor(length * 0.34)), Math.max(1, Math.floor(petalW / 2)), angleDeg, 0, 360, highlight[0], highlight[1], highlight[2]);
+
+        // Near-black outline so each petal stays defined in dot-art.
+        const outlineThickness = openT < 0.3 ? 1 : 2;
+        strokeEllipse(c2, px, py, petalAxesX, petalAxesY, angleDeg, 0, 360, 8, 8, 8, outlineThickness);
+      }
+
+      // Brown seed center
+      fillCircle(c2, Math.floor(cx), Math.floor(cy), centerR, 25, 55, 105);
+      fillCircle(c2, Math.floor(cx), Math.floor(cy), Math.max(1, Math.floor(centerR * 0.82)), 35, 80, 140);
+
+      // Spiral seeds
+      const seedCount = Math.max(12, Math.floor(70 * openT));
+      for (let i = 0; i < seedCount; i++) {
+        const a = i * 2.399963;
+        const r = Math.sqrt((i + 0.5) / seedCount) * centerR * 0.78;
+        const sx = Math.floor(cx + Math.cos(a) * r);
+        const sy = Math.floor(cy + Math.sin(a) * r);
+        fillCircle(c2, sx, sy, 1, 15, 40, 80);
+      }
+
+      // Soft highlight on the seed head
+      fillCircle(c2, Math.floor(cx - centerR * 0.25), Math.floor(cy - centerR * 0.3), Math.max(1, Math.floor(centerR * 0.18)), 70, 120, 175);
+    }
+
+    function drawBud(c2, cx, cy, progress, sway, scale = 1.0) {
+      const p = clamp(progress);
+      const budScale = lerp(0.20, 0.88, easeOutCubic(p)) * scale;
+
+      // Green sepals at the base
+      const sepalH = Math.floor(18 * budScale);
+      const sepalW = Math.floor(8 * budScale);
+      for (const ang of [-22, 0, 22]) {
+        const sx = Math.floor(cx + Math.sin(ang * Math.PI / 180) * sepalW * 0.4);
+        const sy = Math.floor(cy + sepalH * 0.2);
+        fillEllipse(c2, sx, sy, Math.max(1, sepalW), Math.max(1, sepalH), ang, 0, 360, 45, 130, 60);
+      }
+
+      // Closed golden bud
+      const budH = Math.max(2, Math.floor(28 * budScale));
+      const budW = Math.max(2, Math.floor(12 * budScale));
+      const budCx = Math.floor(cx + sway);
+      const budCy = Math.floor(cy - budH * 0.30);
+      fillEllipse(c2, budCx, budCy, budW, budH, 0, 0, 360, 20, 190, 240);
+      fillEllipse(c2, budCx - 1, budCy - 1, Math.max(1, budW - 3), Math.max(1, budH - 4), 0, 0, 360, 45, 225, 255);
+      for (const dx of [-3, 0, 3]) {
+        drawLine(c2, budCx + dx, budCy + Math.floor(budH / 3), budCx + dx, budCy - Math.floor(budH / 2), 15, 160, 215, 1);
+      }
+    }
+
+    function drawFullPlant(c2, cx, groundY, stemH, sway, leafScale = 1.0) {
+      const tipX = Math.floor(cx + sway * 10);
+      const tipY = groundY - stemH;
+      const pts = [];
+      for (let i = 0; i < 28; i++) {
+        const t = i / 27.0;
+        const x = Math.floor(lerp(cx, tipX, t) + Math.sin(t * Math.PI) * 8 + sway * t * t * 14);
+        const y = Math.floor(lerp(groundY, tipY, t));
+        pts.push([x, y]);
+      }
+      drawPolyline(c2, pts, 35, 120, 50, 6);
+      drawPolyline(c2, pts, 65, 175, 80, 3);
+
+      for (const [anchorT, lLenBase, lWBase, angBase] of [[0.42, 70, 22, 34], [0.60, 58, 18, 30]]) {
+        const ly = Math.floor(lerp(groundY, tipY, anchorT));
+        const lx = Math.floor(lerp(cx, tipX, anchorT) + Math.sin(anchorT * Math.PI) * 8 + sway * anchorT * anchorT * 14);
+        const lLen = Math.floor(lLenBase * leafScale);
+        const lW = Math.floor(lWBase * leafScale);
+        for (const sign of [-1, 1]) {
+          const ang = sign * angBase + sway * 4;
+          const ecx = lx + sign * (Math.floor(lLen / 2) - 4);
+          fillEllipse(c2, ecx, ly, Math.floor(lLen / 2), Math.floor(lW / 2), ang, 0, 360, 32, 120, 48);
+          strokeEllipse(c2, ecx, ly, Math.floor(lLen / 2), Math.floor(lW / 2), ang, 0, 360, 72, 188, 92, 1);
+          const veinX = ecx + sign * Math.floor(lLen * 0.28);
+          const veinY = ly - Math.floor(lW * 0.25);
+          drawLine(c2, lx, ly, veinX, veinY, 85, 200, 105, 1);
+        }
+      }
+      return { tipX, tipY };
+    }
+
+    function drawGlow(c2, cx, cy, strength, scale = 1.0) {
+      const radius = Math.floor(90 * scale);
+      const alpha = 0.10 * clamp(strength);
+      c2.save();
+      c2.globalAlpha = alpha;
+      c2.fillStyle = bgr(30, 170, 255);
+      c2.beginPath();
+      c2.arc(cx, cy, Math.max(1, radius), 0, Math.PI * 2);
+      c2.fill();
+      c2.fillStyle = bgr(60, 220, 255);
+      c2.beginPath();
+      c2.arc(cx, cy, Math.max(1, Math.floor(radius * 0.6)), 0, Math.PI * 2);
+      c2.fill();
+      c2.restore();
+    }
+
+    // ==================================
+    // ANIMATION STAGES
+    // ==================================
+    const STAGES = [
+      ["1. Seed", 45],
+      ["2. Germination", 55],
+      ["3. Sprout", 55],
+      ["4. Seedling", 70],
+      ["5. Bud Formation", 55],
+      ["6. Bud Opening", 70],
+      ["7. Full Bloom", 1], // loops forever with wind
+    ];
+
+    function getStage(frameNumber) {
+      let elapsed = frameNumber;
+      for (let i = 0; i < STAGES.length; i++) {
+        const [name, duration] = STAGES[i];
+        if (i === STAGES.length - 1) {
+          return { idx: i, name, progress: 1.0, localT: elapsed };
+        }
+        if (elapsed < duration) {
+          return { idx: i, name, progress: elapsed / Math.max(1, duration - 1), localT: elapsed };
+        }
+        elapsed -= duration;
+      }
+      return { idx: STAGES.length - 1, name: STAGES[STAGES.length - 1][0], progress: 1.0, localT: 0 };
+    }
+
+    function drawStageLabel(c2, name) {
+      // Subtle label at top (drawn on flower layer so it gets dot-ified, like the Python version)
+      c2.save();
+      c2.font = 'bold 28px Georgia, "Times New Roman", serif';
+      c2.textAlign = 'left';
+      c2.textBaseline = 'alphabetic';
+      c2.lineWidth = 2;
+      c2.strokeStyle = bgr(220, 220, 230);
+      c2.strokeText(name, 20, 40);
+      c2.fillStyle = bgr(220, 220, 230);
+      c2.fillText(name, 20, 40);
+      c2.lineWidth = 1;
+      c2.strokeStyle = bgr(255, 220, 120);
+      c2.strokeText(name, 20, 40);
+      c2.fillStyle = bgr(255, 220, 120);
+      c2.fillText(name, 20, 40);
+      c2.restore();
+    }
+
+    function drawCenteredText(text, cx, y, b, g, r, scale = 0.75) {
+      const fontSize = Math.round(32 * scale);
+      ctx.save();
+      ctx.font = `bold ${fontSize}px Georgia, "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      // Dark shadow
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(0,0,0,0.95)';
+      ctx.strokeText(text, cx, y);
+      ctx.fillStyle = 'rgba(0,0,0,0.95)';
+      ctx.fillText(text, cx, y);
+      // Main text
+      ctx.fillStyle = bgr(b, g, r);
+      ctx.fillText(text, cx, y);
+      ctx.restore();
+    }
+
+    // ==================================
+    // MAIN LOOP
+    // ==================================
+    const groundY = HEIGHT - 90;
+    const cx = WIDTH / 2;
+    let frameNumber = 0;
+    let lastTime = 0;
+    const frameDuration = 1000 / FPS;
+
+    function render() {
+      const { idx: stageIdx, name: stageName, progress } = getStage(frameNumber);
+
+      fctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      // Default position for the message before a flower head exists
+      let flowerCx = cx;
+      let flowerCy = groundY - 70;
+
+      // Gentle wind sway
+      const windBase = Math.sin(frameNumber * 0.018) * 0.6 + Math.sin(frameNumber * 0.031) * 0.3;
+      let sway;
+      if (stageIdx < 3) {
+        sway = windBase * 0.15;
+      } else if (stageIdx < 5) {
+        sway = windBase * 0.35;
+      } else if (stageIdx < 6) {
+        sway = windBase * 0.45;
+      } else {
+        sway = Math.sin(frameNumber * 0.022) * 0.35 + Math.sin(frameNumber * 0.013 + 0.7) * 0.18;
+      }
+
+      if (stageIdx === 0) {
+        drawSeed(fctx, cx, groundY, progress);
+      } else if (stageIdx === 1) {
+        drawGermination(fctx, cx, groundY, progress);
+      } else if (stageIdx === 2) {
+        drawSprout(fctx, cx, groundY, progress, sway);
+      } else if (stageIdx === 3) {
+        drawSeedling(fctx, cx, groundY, progress, sway);
+      } else if (stageIdx === 4) {
+        const stemH = Math.floor(lerp(220, 320, easeOutCubic(progress)));
+        const { tipX, tipY } = drawFullPlant(fctx, cx, groundY, stemH, sway, 1.0);
+        flowerCy = tipY - 18;
+        drawBud(fctx, Math.floor(tipX + sway * 2), flowerCy, progress, sway, 1.0);
+      } else if (stageIdx === 5) {
+        const stemH = 320;
+        const { tipX, tipY } = drawFullPlant(fctx, cx, groundY, stemH, sway, 1.0);
+        flowerCx = Math.floor(tipX + sway * 6);
+        flowerCy = tipY - 16;
+        const bloom = easeOutCubic(clamp(progress));
+        drawSunflower(fctx, flowerCx, flowerCy, bloom, sway, 1.0);
+      } else {
+        const stemH = 320;
+        const { tipX, tipY } = drawFullPlant(fctx, cx, groundY, stemH, sway, 1.0);
+        flowerCx = Math.floor(tipX + sway * 6);
+        flowerCy = tipY - 16;
+        drawSunflower(fctx, flowerCx, flowerCy, 1.0, sway, 1.0);
+      }
+
+      // Stage label (drawn on flower layer so it gets the dot effect, matching Python)
+      drawStageLabel(fctx, stageName);
+
+      // Convert to dot/pixel art
+      toDotArt(fctx, dctx);
+
+      // Galaxy background
+      drawGalaxyBackground(frameNumber);
+
+      // Composite
+      ctx.drawImage(dotCanvas, 0, 0);
+
+      // Story text above the plant, drawn after the dot effect so it stays readable
+      if (stageIdx < 2 || (stageIdx === 2 && progress < 0.35)) {
+        drawCenteredText("Wait just little bit...", flowerCx, flowerCy - 55, 255, 200, 230, 0.75);
+      } else if (stageIdx === 6) {
+        drawCenteredText("for you my princess", flowerCx, flowerCy - 125, 255, 180, 230, 0.75);
+      }
+
+      frameNumber++;
+    }
+
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const delta = ts - lastTime;
+      if (delta >= frameDuration) {
+        lastTime = ts - (delta % frameDuration);
+        render();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'c' || e.key === 'C') {
+        frameNumber = 0;
+      }
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

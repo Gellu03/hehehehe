@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>For You 🌷</title>
+  <style>
+    :root {
+      --bg: #07040b;
+      --card: rgba(28, 16, 36, 0.88);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f8eaf2;
+      --muted: #d9bfd0;
+      --pink: #ff9fd0;
+      --pink-deep: #e86ba8;
+      --gold: #ffd56a;
+      --btn: #3a1f4a;
+      --btn-hover: #4d2a62;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% 20%, #2a1238 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 70%, #1a1035 0%, transparent 40%),
+        radial-gradient(ellipse at 80% 75%, #2a1025 0%, transparent 35%),
+        #07040b;
+      overflow: hidden;
+    }
+    /* tiny stars */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 120px, #fff, transparent),
+        radial-gradient(2px 2px at 160px 80px, #ffdff0, transparent),
+        radial-gradient(1px 1px at 240px 200px, #fff, transparent),
+        radial-gradient(2px 2px at 320px 50px, #fff, transparent),
+        radial-gradient(1px 1px at 420px 160px, #ffe8a8, transparent),
+        radial-gradient(2px 2px at 520px 90px, #fff, transparent),
+        radial-gradient(1px 1px at 620px 220px, #fff, transparent),
+        radial-gradient(1px 1px at 700px 40px, #ffdff0, transparent),
+        radial-gradient(2px 2px at 60px 280px, #fff, transparent),
+        radial-gradient(1px 1px at 180px 340px, #fff, transparent),
+        radial-gradient(1px 1px at 360px 300px, #fff, transparent),
+        radial-gradient(2px 2px at 480px 320px, #ffe8a8, transparent),
+        radial-gradient(1px 1px at 580px 360px, #fff, transparent),
+        radial-gradient(1px 1px at 760px 280px, #fff, transparent);
+      background-size: 800px 400px;
+      opacity: 0.7;
+    }
+    .card {
+      position: relative;
+      width: min(560px, 100%);
+      padding: 40px 32px 36px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+    .flower-icon {
+      font-size: 52px;
+      line-height: 1;
+      margin-bottom: 14px;
+      filter: drop-shadow(0 0 18px rgba(255, 140, 200, 0.35));
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.2;
+      color: #ffe6f3;
+      text-shadow: 0 2px 18px rgba(255, 120, 190, 0.2);
+    }
+    .subtitle {
+      margin: 0 0 28px;
+      font-size: 17px;
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      align-items: center;
+      min-height: 56px;
+    }
+    button, .choice-link {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--btn);
+      color: var(--text);
+      padding: 14px 28px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 17px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, .choice-link:hover {
+      background: var(--btn-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.32);
+    }
+    button:active, .choice-link:active {
+      transform: translateY(0);
+    }
+    .btn-yes {
+      background: linear-gradient(180deg, #c85a98, #a8457d);
+      border-color: rgba(255, 180, 220, 0.35);
+      color: #fff7fb;
+    }
+    .btn-yes:hover {
+      background: linear-gradient(180deg, #d86aaa, #b84f8a);
+    }
+    .btn-no {
+      background: rgba(255,255,255,0.06);
+      color: #e9d6e2;
+    }
+    .choice-link.tulip {
+      background: linear-gradient(180deg, #c85a98, #a8457d);
+      border-color: rgba(255, 180, 220, 0.35);
+      color: #fff7fb;
+      min-width: 150px;
+    }
+    .choice-link.tulip:hover {
+      background: linear-gradient(180deg, #d86aaa, #b84f8a);
+    }
+    .choice-link.sunflower {
+      background: linear-gradient(180deg, #c89a2a, #a67a18);
+      border-color: rgba(255, 230, 150, 0.35);
+      color: #fffaf0;
+      min-width: 150px;
+    }
+    .choice-link.sunflower:hover {
+      background: linear-gradient(180deg, #d9aa38, #b68820);
+    }
+    .choice-label {
+      display: block;
+      font-size: 13px;
+      opacity: 0.9;
+      margin-top: 4px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .note {
+      margin-top: 26px;
+      font-size: 13px;
+      color: #c9aebe;
+      min-height: 1.2em;
+    }
+    .hidden { display: none !important; }
+    .fade-in {
+      animation: fadeIn 0.35s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .music-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(40, 22, 52, 0.85);
+      color: #ffe6f3;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      backdrop-filter: blur(4px);
+      z-index: 10;
+      padding: 0;
+    }
+    .music-btn:hover {
+      background: rgba(62, 34, 80, 0.95);
+      transform: translateY(-1px);
+    }
+    .music-btn[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px rgba(255, 159, 208, 0.25), 0 8px 20px rgba(0,0,0,0.35);
+    }
+    .music-hint {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      font-size: 12px;
+      color: #d9bfd0;
+      opacity: 0.9;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: rgba(20, 12, 28, 0.7);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .music-hint.hide { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <button class="music-btn" id="music-btn" type="button" aria-pressed="false" aria-label="Play background music" title="Play music">
+    &#9835;
+  </button>
+  <div class="music-hint" id="music-hint">tap for music</div>
+  <audio id="bg-music" src="Ngiti - The Juans (Official Lyric Video).mp3" loop preload="auto"></audio>
+
+  <main class="card">
+    <div class="flower-icon" id="icon">🌸</div>
+
+    <!-- Step 1: ask for flower -->
+    <section id="step-ask" class="fade-in">
+      <h1 id="question">Do you want a flower?</h1>
+      <p class="subtitle" id="subtitle">I made something for you.</p>
+      <div class="buttons">
+        <button class="btn-yes" id="btn-yes">Yes</button>
+        <button class="btn-no" id="btn-no">No</button>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <!-- Step 2: choose flower -->
+    <section id="step-choose" class="hidden">
+      <h1>Which flower do you want?</h1>
+      <p class="subtitle">Pick one, my princess.</p>
+      <div class="buttons">
+        <a class="choice-link tulip" href="tulip.html">
+          Tulip
+          <span class="choice-label">pink &amp; gentle</span>
+        </a>
+        <a class="choice-link sunflower" href="sunflower.html">
+          Sunflower
+          <span class="choice-label">golden &amp; bright</span>
+        </a>
+      </div>
+      <p class="note">Tap a flower to see it bloom.</p>
+    </section>
+  </main>
+
+  <script>
+    const stepAsk = document.getElementById('step-ask');
+    const stepChoose = document.getElementById('step-choose');
+    const question = document.getElementById('question');
+    const subtitle = document.getElementById('subtitle');
+    const note = document.getElementById('note');
+    const icon = document.getElementById('icon');
+    const btnYes = document.getElementById('btn-yes');
+    const btnNo = document.getElementById('btn-no');
+    const musicBtn = document.getElementById('music-btn');
+    const musicHint = document.getElementById('music-hint');
+
+    // ==================================
+    // BACKGROUND MUSIC - "Ngiti" by The Juans
+    // Place ngiti.mp3 in the same folder as this file.
+    // ==================================
+    const bgMusic = document.getElementById('bg-music');
+    let musicOn = false;
+    let musicStarted = false;
+    bgMusic.volume = 0.6;
+
+    function startMusic() {
+      const p = bgMusic.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          musicOn = true;
+          musicStarted = true;
+          musicBtn.setAttribute('aria-pressed', 'true');
+          musicBtn.setAttribute('aria-label', 'Pause background music');
+          musicBtn.title = 'Pause music';
+          musicBtn.innerHTML = '&#10074;&#10074;';
+          musicHint.classList.add('hide');
+        }).catch(() => {
+          // Autoplay blocked or file missing; user can press the button.
+        });
+      }
+    }
+
+    function stopMusic() {
+      bgMusic.pause();
+      musicOn = false;
+      musicBtn.setAttribute('aria-pressed', 'false');
+      musicBtn.setAttribute('aria-label', 'Play background music');
+      musicBtn.title = 'Play music';
+      musicBtn.innerHTML = '&#9835;';
+    }
+
+    function toggleMusic() {
+      if (musicOn) stopMusic();
+      else startMusic();
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMusic();
+    });
+
+    // Start music on first interaction (browsers require a user gesture)
+    function autoStartOnce() {
+      if (!musicStarted) startMusic();
+      document.removeEventListener('click', autoStartOnce);
+      document.removeEventListener('keydown', autoStartOnce);
+      document.removeEventListener('touchstart', autoStartOnce);
+    }
+    document.addEventListener('click', autoStartOnce);
+    document.addEventListener('keydown', autoStartOnce);
+    document.addEventListener('touchstart', autoStartOnce);
+
+
+    // Messages that loop when she says "No"
+    const noMessages = [
+      { q: "Why not?", sub: "Just a little flower...", note: "Please? 🥺" },
+      { q: "Why not??", sub: "It’s really pretty, I promise.", note: "One flower won’t hurt." },
+      { q: "But why not?", sub: "I picked it just for you.", note: "Give it a chance?" },
+      { q: "Pretty please?", sub: "The flower is waiting for you.", note: "Just say yes..." },
+      { q: "Why nottt?", sub: "I worked hard on it.", note: "For you, my princess." },
+      { q: "Still no?", sub: "The stars are waiting too.", note: "There’s a flower with your name on it." },
+      { q: "Come on...", sub: "Just one tiny yes.", note: "I’ll keep asking nicely." },
+      { q: "Why not? 🥺", sub: "It blooms just for you.", note: "You know you want to see it." }
+    ];
+
+    let noCount = 0;
+
+    btnYes.addEventListener('click', () => {
+      stepAsk.classList.add('hidden');
+      stepChoose.classList.remove('hidden');
+      stepChoose.classList.add('fade-in');
+      icon.textContent = '💐';
+    });
+
+    btnNo.addEventListener('click', () => {
+      const msg = noMessages[noCount % noMessages.length];
+      noCount++;
+
+      question.textContent = msg.q;
+      subtitle.textContent = msg.sub;
+      note.textContent = msg.note;
+      icon.textContent = noCount % 2 === 0 ? '🥺' : '🌷';
+
+      // Re-trigger the fade animation for feedback
+      stepAsk.classList.remove('fade-in');
+      // Force reflow so the animation can restart
+      void stepAsk.offsetWidth;
+      stepAsk.classList.add('fade-in');
+
+      // Make the Yes button grow a little each time (playful, but capped)
+      const scale = Math.min(1 + noCount * 0.08, 1.6);
+      btnYes.style.transform = `scale(${scale})`;
+      btnYes.style.boxShadow = '0 10px 28px rgba(232, 107, 168, 0.45)';
+
+      // Make the No button a bit smaller/shyer
+      const noScale = Math.max(1 - noCount * 0.04, 0.7);
+      btnNo.style.transform = `scale(${noScale})`;
+      btnNo.style.opacity = String(Math.max(1 - noCount * 0.05, 0.55));
+    });
+  </script>
+</body>
+</html>

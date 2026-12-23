@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roxzie Desktop Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-wallpaper="bliss" data-theme="light">
+  <div class="world" id="world">
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="ambient ambient-a" aria-hidden="true"></div>
+    <div class="ambient ambient-b" aria-hidden="true"></div>
+
+    <div class="camera" id="camera">
+      <main class="scene" id="scene">
+        <div class="desk-surface" aria-hidden="true"></div>
+
+        <section class="monitor" id="monitor" aria-label="Computer monitor">
+          <div class="monitor-shell">
+            <div class="monitor-bezel">
+              <div class="monitor-screen" id="monitorScreen">
+                <div class="screen-content" id="screenContent">
+                  <div class="lock-screen" id="lockScreen">
+                    <div class="lock-ui">
+                      <div class="lock-avatar" aria-hidden="true">R</div>
+                      <div class="lock-greeting">Welcome back</div>
+                      <div class="lock-clock" id="lockClock">--:--</div>
+                      <div class="lock-date" id="lockDate">——</div>
+                      <div class="lock-hint">
+                        <span class="lock-hint-dot"></span>
+                        Click anywhere to unlock
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="desktop" id="desktop">
+                    <div class="desktop-stage">
+                      <div class="desktop-icons" id="desktopIcons"></div>
+                      <div class="windows-layer" id="windowsLayer"></div>
+                      <div class="toast-stack" id="toastStack"></div>
+                      <div class="desktop-cursor" id="desktopCursor" aria-hidden="true">
+                        <svg viewBox="0 0 24 28" width="24" height="28">
+                          <path d="M2 1.5v20.2l5.1-5.1 3.4 8 4-1.7-3.3-7.8h7.1L2 1.5z" />
+                        </svg>
+                      </div>
+                      <div class="context-menu" id="contextMenu" role="menu"></div>
+                    </div>
+
+                    <div class="taskbar" id="taskbar">
+                      <button class="start-button" id="startButton" type="button" aria-expanded="false">
+                        <span class="start-logo" aria-hidden="true">
+                          <i></i><i></i><i></i><i></i>
+                        </span>
+                        <span>Start</span>
+                      </button>
+                      <div class="taskbar-divider"></div>
+                      <div class="taskbar-apps" id="taskbarApps"></div>
+                      <div class="tray" id="tray">
+                        <span class="tray-icon" title="Network">▥</span>
+                        <span class="tray-icon" title="Volume">♪</span>
+                        <span class="tray-icon tray-battery" title="Battery">▰</span>
+                        <span class="tray-clock" id="trayClock">--:--</span>
+                      </div>
+                    </div>
+
+                    <div class="start-menu" id="startMenu" role="menu">
+                      <div class="start-banner">
+                        <div class="start-banner-avatar">R</div>
+                        <div>
+                          <strong>USERS</strong>
+                          <small>Local session</small>
+                        </div>
+                      </div>
+                      <div class="start-columns">
+                        <div class="start-app-list" id="startAppList"></div>
+                        <div class="start-side">
+                          <button type="button" class="start-side-item" data-action="settings">
+                            <span>⚙</span> Settings
+                          </button>
+                          <button type="button" class="start-side-item" data-action="explorer">
+                            <span>▤</span> Files
+                          </button>
+                          <button type="button" class="start-side-item" data-action="lock">
+                            <span>⏻</span> Lock screen
+                          </button>
+                        </div>
+                      </div>
+                      <div class="start-footer">
+                        <span>Frontend-only session</span>
+                        <span id="startUser">User</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="screen-glare" aria-hidden="true"></div>
+                <div class="zoom-overlay" id="zoomOverlay" aria-label="Zoom into monitor"></div>
+              </div>
+              <div class="monitor-brand">WINDOW<span>VISION</span></div>
+              <div class="monitor-led" aria-hidden="true"></div>
+            </div>
+            <div class="monitor-neck" aria-hidden="true"></div>
+            <div class="monitor-base" aria-hidden="true"></div>
+          </div>
+          <div class="monitor-floor-shadow" aria-hidden="true"></div>
+        </section>
+
+        <section class="keyboard" id="keyboard" aria-label="Interactive physical keyboard">
+          <div class="keyboard-top" aria-hidden="true"></div>
+          <div class="keyboard-body" id="keyboardBody"></div>
+          <div class="keyboard-front" aria-hidden="true"></div>
+        </section>
+
+        <section class="mouse-device" id="mouseDevice" aria-label="Interactive physical mouse">
+          <div class="mouse-shadow" aria-hidden="true"></div>
+          <div class="mouse-body">
+            <div class="mouse-button mouse-button-left" id="mouseLeft" aria-hidden="true"></div>
+            <div class="mouse-button mouse-button-right" id="mouseRight" aria-hidden="true"></div>
+            <div class="mouse-wheel" id="mouseWheel" aria-hidden="true"></div>
+            <div class="mouse-logo" aria-hidden="true">R</div>
+            <div class="mouse-ripple" id="mouseRipple" aria-hidden="true"></div>
+          </div>
+          <div class="mouse-cable" aria-hidden="true"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="view-hint" id="viewHint">
+      <span class="hint-key">CLICK</span> the monitor to zoom in
+      <span class="hint-sep">·</span>
+      <span class="hint-key">ESC</span> to zoom out
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
